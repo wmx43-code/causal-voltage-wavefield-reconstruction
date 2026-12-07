@@ -55,5 +55,6 @@ paper 包含可编译的 IEEEtran 稿件（TPWRS 投稿版，共 10 页，无补
 - 学习曲线（论文 Table III）：`learning_curve.py` 训练 Ridge-VI 和 GRU-VI，`tabulate_learning_curve.py` 汇总；结果在 `learning_curve/` 和 `learning_curve_summary.csv`。`strong_baselines_summary.csv` 是 48 条标签的对照。
 - 常数敏感性（论文 Table VI）：`constant_sensitivity.py` 逐个改动常数重放开发队列，`tabulate_sensitivity.py` 汇总；逐条结果在 `sensitivity/`，汇总在 `sensitivity_est_summary.csv` 和 `sensitivity_dec_summary.csv`。
 - 图 3 重绘与噪声半径：`fig3_redraw.py`、`fig3d_radius_delays.py`、`prefix_radius_sensitivity.py`。
+- 图 1、3、4 版面重绘（只改版面，数据不变）：`fig_layout_redraw.py`。图 1 按阅读顺序重新编号并标时间单位，图 3(c) 挪开数字标签，图 4 加 18 ms 回退截止线。
 - 运行点偏移队列上的标签基线：`shift_baselines.py`、`shift_ridge_only.py`、`diag_shift.py`、`diag_shift2.py`、`tabulate_shift.py`，结果在 `shift_ridge_only/` 和 `shift_ridge_only_summary.csv`。这组结果没有写进论文：名义与偏移记录来自不同激励，每格只有 4–8 个事件，比较受事件组成影响。
 - `tabulate_*.py` 中写出 `supp_*.tex` 的部分对应已撤回的技术报告，论文不再使用这些表。
