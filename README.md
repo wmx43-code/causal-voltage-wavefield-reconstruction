@@ -5,7 +5,8 @@ Wavefield Reconstruction From Sparse PMUs Under Unknown Sources and Uncertain
 Topology". The archived release, data, and the package that reproduces the
 manuscript's numbers (`V8_reproduction.zip`, with an English README that maps
 every table and figure to its files) are on Zenodo:
-[doi:10.5281/zenodo.24918242](https://doi.org/10.5281/zenodo.24918242).
+[doi:10.5281/zenodo.24918241](https://doi.org/10.5281/zenodo.24918241)
+(all versions; resolves to the latest).
 This repository holds the original V8 receiver package (`engine/`,
 `replay.py`), the manuscript sources (`paper/`), and the scripts added for the
 submitted version (`experiments_review18/`). All results are simulation-based.
