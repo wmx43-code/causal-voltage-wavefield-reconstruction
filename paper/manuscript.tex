@@ -3,23 +3,8 @@
 \usepackage{cite,microtype}
 \usepackage[hidelinks]{hyperref}
 
-% Vertical white space only. IEEEtran fonts, margins and leading are inherited.
-\usepackage{etoolbox}
-\makeatletter
-\patchcmd{\section}{3.0ex plus 1.5ex minus 1.5ex}{1.25ex plus .6ex minus .3ex}{}{}
-\patchcmd{\subsection}{3.5ex plus 1.5ex minus 1.5ex}{1.25ex plus .6ex minus .3ex}{}{}
-\makeatother
-\AddToHook{cmd/normalsize/after}{%
-  \setlength{\abovedisplayskip}{3.5pt plus 1pt minus 1pt}%
-  \setlength{\belowdisplayskip}{3.5pt plus 1pt minus 1pt}%
-  \setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}}
-\setlength{\textfloatsep}{6pt plus 1pt minus 1pt}
-\setlength{\dbltextfloatsep}{6pt plus 1pt minus 1pt}
-\setlength{\dblfloatsep}{5pt plus 1pt minus 1pt}
 \renewcommand{\dbltopfraction}{0.9}
 \setcounter{dbltopnumber}{3}
-\setlength{\IEEEiedtopsep}{1pt plus .5pt minus .5pt}
-\renewcommand{\IEEEbibitemsep}{0pt plus .3pt}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{remark}{Remark}
@@ -68,7 +53,7 @@ Let $\mathcal{N} = \{1,\dots,n\}$ denote the network buses, $\mathcal{O} \subset
 \subsection{Public Static Network Data and Known Boundary}
 The public static export contains the bus admittance matrix $Y_{\text{bus}}$, nominal complex operating voltages $u_0$, nominal loads $(P_0, Q_0)$, generator and IBR bus indices $\mathcal{G}$ with nameplate ratings, branch endpoints, and oriented current-meter stamps. On any closed metered branch $(a,b)$ with complex current $c_{a\to b} = y_{aa} u_a + y_{ab} u_b$ (lowercase $y$ denotes the branch two-port stamp, $y_{ab}\neq 0$), Ohm's law provides an inferred remote complex voltage $\widetilde{u}_b = (c_{a\to b} - y_{aa}u_a)/y_{ab}$. Combining directly metered buses $\mathcal{O}$ with these one-hop inferred buses~\cite{baldwin1993observability} defines the \emph{known complex boundary} $\mathcal{K} \supseteq \mathcal{O}$ (on WECC~243, $|\mathcal{K}| = 117$ versus $|\mathcal{O}| = 50$ direct voltage PMUs). Direct voltage measurements take priority over inferred channels; when two inferred channels reach the same bus, the channel with smaller nominal algebraic noise amplification is selected.
 
-The measurement-only outer bound uses no port model. Each channel in $\mathcal{K}$ carries a radius $r_k$, its largest deviation from the mean over the pre-fault window (propagated through Ohm's law for inferred channels); interval arithmetic on the disks of radius $r_k$ around the current and pre-fault phasors bounds $v_{k,t}$ for $k \in \mathcal{K}$. After clearing, a hidden passive bus $j$ whose neighbors all lie in $\mathcal{K}$ is also bounded through its nodal equation $|Y_{jj} u_j + \sum_{k\neq j} Y_{jk} u_k| = |i_j|$, where $Y_{jk}$ are entries of $Y_{\text{bus}}$ with the hypothesized line removed, with the load current $i_j$ bounded over all nonnegative ZIP mixes of the nominal load. Line hypotheses that violate any such equation are rejected, and the bound is the hull over the surviving hypotheses. All other buses, and all buses when no hypothesis survives, receive $(-\infty,\infty)$. The bound holds only while noise stays within the pre-fault radii and loads follow nonnegative ZIP mixes.
+The measurement-only outer bound uses no port model. Each channel in $\mathcal{K}$ carries a radius $r_k$, its largest deviation from the mean over the pre-fault window (propagated through Ohm's law for inferred channels); interval arithmetic on the disks of radius $r_k$ around the current and pre-fault phasors bounds $v_{k,t}$ for $k \in \mathcal{K}$. After clearing, a hidden passive bus $j$ whose neighbors all lie in $\mathcal{K}$ is also bounded through its nodal equation $|Y_{jj} u_j + \sum_{k\neq j} Y_{jk} u_k| = |i_j|$, where $Y_{jk}$ are entries of $Y_{\text{bus}}$ with the hypothesized line removed, with the load current $i_j$ bounded over all nonnegative ZIP mixes of the nominal load. Line hypotheses that violate any such equation are rejected, and the bound is the hull over the surviving hypotheses. All other buses, and all buses when no hypothesis survives, receive $(-\infty,\infty)$. The bound holds only while noise stays within the pre-fault radii and loads follow nonnegative ZIP mixes of the nominal load, so it is not guaranteed under load shifts such as the $\pm 4\%$ cohort.
 
 \subsection{Black-Box Information Boundary and Reproducibility Protocol}
 \label{sec:access}
@@ -84,7 +69,7 @@ x_{t+1} = F x_t + G a_t, \qquad \delta u_t = C x_t + D a_t,
 \end{equation}
 from which step-response tensors $K \in \C^{129 \times n \times 2 \times n}$ (intact grid; first index is the lag $a = 0,\dots,128$ frames after onset; $K_{a,s}$ is its slice for an injection at bus $s$) and $L \in \C^{129 \times n_e \times n}$ (single-line openings; $L_{a,e}$ is the bus response $a$ frames after opening line $e$) are precomputed offline.
 
-Port parameters and empirical discrepancy scales $(\eta, \eta_{\text{mag}}, \eta_{\text{VI}})$ are fitted from visible stations alone~\cite{hiskens2001nonlinear,huang2013validation} by leave-one-PMU-out cross-prediction: each PMU $m \in \mathcal{O}$ is withheld in turn, the disturbance amplitude is fit from $\mathcal{O}\setminus\{m\}$, and the relative residual is evaluated at $m$. In a standard voltage-inversion baseline (\texttt{V-Inv}), fault-on normal equations run only on $\mathcal{O}$, the dynamic prediction is anchored via graph harmonic extension~\cite{dabush2023gsp,dinesh2023complex,ramakrishna2021gridgsp} $f = d + H(y - M d)$, where $d \in \R^n$ is the dynamic prediction, $y$ the measured changes on $\mathcal{O}$, $M$ the row selector of $\mathcal{O}$, and $H$ the harmonic extension that keeps $\mathcal{O}$ fixed and solves the $|Y_{\text{bus}}|$-weighted Laplacian on hidden buses, and recovery fusion weights dynamic mismatch against the direct voltage noise floor $\kappa\bar\sigma_V^2$.
+Port parameters and the empirical discrepancy scale $\eta_{\text{VI}}$ are fitted from visible stations alone~\cite{hiskens2001nonlinear,huang2013validation} by leave-one-PMU-out cross-prediction: each PMU $m \in \mathcal{O}$ is withheld in turn, the disturbance amplitude is fit from $\mathcal{O}\setminus\{m\}$, and the relative residual is evaluated at $m$. In a standard voltage-inversion baseline (\texttt{V-Inv}), fault-on normal equations run only on $\mathcal{O}$, the dynamic prediction is anchored via graph harmonic extension~\cite{dabush2023gsp,dinesh2023complex,ramakrishna2021gridgsp} $f = d + H(y - M d)$, where $d \in \R^n$ is the dynamic prediction, $y$ the measured changes on $\mathcal{O}$, $M$ the row selector of $\mathcal{O}$, and $H$ the harmonic extension that keeps $\mathcal{O}$ fixed and solves the $|Y_{\text{bus}}|$-weighted Laplacian on hidden buses, and recovery fusion weights dynamic mismatch against the direct voltage noise floor $\kappa\bar\sigma_V^2$.
 
 On large grids such as WECC~243, that voltage-only baseline exhibits three structural weaknesses: (i) discarding branch currents in $\mathcal{K}\setminus\mathcal{O}$ during fault-on inversion severely underestimates deep hidden valleys (by up to $0.682$\,pu on WECC bus~2605) and raises pooled fault RMSE $36.8\%$ above static \texttt{V+I}; (ii) weighting recovery fusion against pure voltage noise $\kappa\bar\sigma_V^2$ ignores the noise amplification of Ohm's-law boundary references (on WECC, empirical reference variance is $326\times\bar\sigma_V^2$), pulling recovery prematurely toward noisy static maps; and (iii) unscreened port residuals can lock onto a wrong single bus when unknown generator controls depart from the grouped proxy. The estimator (Section~\ref{sec:estimator}) addresses (i)--(ii); the decision layer (Section~\ref{sec:decision}) addresses (iii).
 
@@ -103,7 +88,7 @@ where $W = \mathrm{diag}(w_k)$ and $\sigma_k$ is the pre-fault per-component sta
 \hat\beta_s(t) &= \Gamma_s(t)^{-1} \sum_{j=0}^{a} X_{s,j}^\top y_w(t_{\text{on}}+j),
 \label{eq:normeq}
 \end{align}
-with cumulative whitened residual $\rho_s(t) = \sqrt{\sum_{j=0}^{a}\|y_w\|_2^2 - \hat\beta_s^\top \sum X_{s,j}^\top y_w}$. Buses satisfying $\rho_s(t) \le \rho_{\min}(t) + \max(r_w\sqrt{a+1},\; 0.35\,\rho_{\min}(t))$ form the dynamic candidate set $\mathcal{D}_t$, which the estimator uses directly as its mixing set $\mathcal{S}_t$; the decision layer refines it (Section~\ref{sec:decision}).
+with cumulative whitened residual $\rho_s(t) = \bigl(\sum_{j=0}^{a}\|y_w(t_{\text{on}}+j)\|_2^2 - \hat\beta_s(t)^\top \sum_{j=0}^{a} X_{s,j}^\top y_w(t_{\text{on}}+j)\bigr)^{1/2}$. Buses satisfying $\rho_s(t) \le \rho_{\min}(t) + \max(r_w\sqrt{a+1},\; 0.35\,\rho_{\min}(t))$ form the dynamic candidate set $\mathcal{D}_t$, which the estimator uses directly as its mixing set $\mathcal{S}_t$; the decision layer refines it (Section~\ref{sec:decision}).
 
 Only $\kappa = \|H\|_F^2/n$ (used below) is derived from public data. The $0.005$-pu floor, the margin $0.35$, the factor $2$ in $\pi_s$, the $2\epsilon^{(\gamma)}$ margin in~\eqref{eq:compat}, and the level $0.01$ in~\eqref{eq:loadpen} were hand-set on the development benchmark and frozen before the held-out cohorts; Section~\ref{sec:sens} varies each one at a time. At native noise the floor binds on every channel of IEEE~14, IEEE~39, and IBR~30, so $W$ there acts as a uniform scaling; on IEEE~118 and WECC~243, 0.2\% and 2.2\% of the channel--record pairs lie above it.
 
@@ -116,7 +101,7 @@ u_{\text{tot}}^{(s)}(t) = u_0 + \delta^{(s)}(t) + M_c\bigl(\Delta p_{\mathcal{K}
 with magnitude change $f_{\text{VI}}^{(s)}(t) = |u_{\text{tot}}^{(s)}(t)| - |u_0|$. Equation~\eqref{eq:superpos} enforces the full complex \texttt{V+I} boundary on $\mathcal{K}$ while preserving the localized fault sink $\delta^{(s)}$ at candidate bus $s$ (including parallel-twin buses). Candidate fields are blended with likelihood weights $\pi_s \propto \exp\!\bigl(-2[(\rho_s/\rho_{\min})^2 - 1]\bigr)$ to form $\widehat{v}_{\text{fault}}(t) = \sum_{s\in\mathcal{S}_t} \pi_s f_{\text{VI}}^{(s)}(t)$. The model-conditional interval inflates the candidate hull $[\min_s f_{\text{VI}}^{(s)}, \max_s f_{\text{VI}}^{(s)}]$ by the leave-station empirical scale $\eta_{\text{VI}}\|\Delta m_t\|_{\text{rms}}$ plus, at each bus $i$, the $2\times 2$ least-squares sensitivity $\max_{s\in\mathcal{S}_t}\|(K_{a,s})_{i,\cdot}\|_2 / \sqrt{\lambda_{\min}(\Gamma_s(t))}$ to a unit whitened residual; this margin is not rescaled by the measured noise.
 
 \subsubsection{Empirical-Variance Post-Fault Recovery Fusion}
-After causal clearing detection at $t_{\text{off}}$, the port response becomes $\delta_{\text{rec}}^{(s)}(t) = (K_{t-t_{\text{on}}, s} - K_{t-t_{\text{off}}, s})\hat\beta_s$. For each surviving topology hypothesis $e \in \mathcal{E}_t$ (preserving equivalence classes of unmetered parallel circuits), the anchored dynamic field $d_e = \tilde d_e + H(\Delta m_t - M\tilde d_e)$ with $\tilde d_e = |u_0 + L_{t-t_{\text{off}}, e} + \delta_{\text{rec}}| - |u_0|$ is fused with the conditional static \texttt{V+I} reference $r_e$ via
+After causal clearing detection at $t_{\text{off}}$, the port response becomes $\delta_{\text{rec}}^{(s)}(t) = (K_{t-t_{\text{on}}, s} - K_{t-t_{\text{off}}, s})\hat\beta_s$. For each surviving topology hypothesis $e \in \mathcal{E}_t$ (preserving equivalence classes of unmetered parallel circuits), the anchored dynamic field $d_e = \tilde d_e + H(\Delta m_t - M\tilde d_e)$ with $\tilde d_e = |u_0 + L_{t-t_{\text{off}}, e} + \delta_{\text{rec}}^{(s^\star)}| - |u_0|$, $s^\star = \arg\min_{s} \rho_s$, is fused with the conditional static \texttt{V+I} reference $r_e$ via
 \begin{equation}
 \widehat{v}_e = (1 - \alpha_e)\, d_e + \alpha_e\, r_e, \qquad
 \alpha_e = \frac{\hat s_e}{\hat s_e + \hat v_{\text{ref}}},
@@ -128,7 +113,7 @@ where $\hat s_e = \max\bigl(0,\, \frac{1}{|\mathcal{O}|}\|\Delta m_t - M\tilde d
 \hat v_{\text{net}} &= \frac{1}{n}\sum_{i=1}^n \widehat{\Var}_{\tau < 0}\!\bigl(|u_{0,i} + (M_c \Delta p_{\mathcal{K}}(\tau))_i|\bigr).
 \label{eq:refvar}
 \end{align}
-Estimating $\hat v_{\text{net}}$ empirically from pre-fault \texttt{V+I} fluctuations requires no event labels and prevents current-amplified reference noise from dominating recovery fusion on large networks. All onset and weak-load detection thresholds are likewise calibrated strictly from unlabeled visible recordings.
+Estimating $\hat v_{\text{net}}$ empirically from pre-fault \texttt{V+I} fluctuations requires no event labels and prevents current-amplified reference noise from dominating recovery fusion on large networks. The published point is $\widehat{v}_e$ for the intact network while it survives in $\mathcal{E}_t$ and otherwise for the lowest-residual hypothesis, clipped to the intersection of the outer bound and the hull of fused fields over surviving hypotheses and candidate sites. All onset and weak-load detection thresholds are likewise calibrated strictly from unlabeled visible recordings.
 
 \subsection{Decision Layer (\texttt{AC-Compat}): Source Screening, Load Release, and Deadline Publishing}
 \label{sec:decision}
@@ -171,8 +156,6 @@ where $\hat u$ is the unit direction of the proposed release signature, $q$ hold
 \subsubsection{Irreversible 50-Hz Deadline Publishing}
 Offline median runtime does not ensure on-time delivery when isolated frames stall. The decision layer separates pacing, solving, and commitment into three processes: a 50-Hz frame sender, a compute worker, and a deadline committer that irreversibly publishes the full-grid dynamic estimate as soon as it is ready; if it is not ready by $t_{\text{sample}} + 18$\,ms (2-ms margin), the committer publishes the voltage-only harmonic static map instead. Late solves never retroactively overwrite an earlier fallback. The committer is an ordinary user-space process whose own wake-up can be delayed by the operating system, so on-time publication is an empirical result (Section~\ref{sec:timing}), not a guarantee.
 
-\input{primary}
-\input{refs}
 
 \subsection{Structural Identifiability and Bounded-Noise Limits}
 Two physical barriers govern what any causal black-box receiver can certify on a fixed PMU layout.
