@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{WECC~243 50-\textnormal{Hz} Independent-Clock Timing (20-\textnormal{ms} Frames; Commit at $t_{\mathrm{sample}}+18$\,\textnormal{ms}).}
+\caption{WECC~243 50-\textnormal{Hz} Independent-Clock Timing (20-\textnormal{ms} Frames; Fallback Cutoff at $t_{\mathrm{sample}}+18$\,\textnormal{ms}).}
 \label{tab:timing}
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
@@ -9,7 +9,7 @@
 Publisher & Frames & FB & Med. & Max & $>20$\,ms & Clear $\le$100\,ms \\
 \midrule
 \texttt{VI-Dyn} (compute)$^*$ & 20,480 & 0 & 2.25 & 12.93 & \textbf{0} & 91/91 \\
-\texttt{AC-Compat} (3-proc.) & 8,192 & 14 & 4.82 & 17.89 & \textbf{0} & 32/32 \\
+\texttt{AC-Compat} (3-proc.) & 8,192 & 14 & 5.15 & 17.89 & \textbf{0} & 32/32 \\
 \bottomrule
 \end{tabular}
 \par\smallskip
