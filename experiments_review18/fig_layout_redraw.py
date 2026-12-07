@@ -1,7 +1,8 @@
 """Layout-only redraw of Fig. 1, Fig. 3 and Fig. 4 (same data and plotting code as the paper scripts).
 
 Fig. 1: panels relabeled in reading order (a)-(g), time units on tick labels, 3-D tick overlap removed.
-Fig. 3: panel (c) value labels moved off the markers and away from each other.
+Fig. 3: panel (c) value labels moved off the markers and away from each other;
+        panel (a) bus-8005 label reads "deep valley" instead of "deep sag".
 Fig. 4: adds the 18-ms fallback cutoff line.
 Writes PNGs into argv[1] (default: the paper figures directory). Run from the archive layout, like fig3_redraw.py.
 """
@@ -182,6 +183,8 @@ def fig3(plt):
                             ha="left", va="top", fontsize=7.4)"""
     assert src.count(old) == 1
     src = src.replace(old, new)
+    assert src.count('(deep sag)') == 1      # panel (a) label: avoid power-quality wording
+    src = src.replace('(deep sag)', '(deep valley)')
     old_out = 'FIG_DIR = V8 / "Causal_Voltage_Wavefield_Reconstruction" / "figures"'
     assert src.count(old_out) == 1
     src = src.replace(old_out, f'FIG_DIR = Path(r"{OUT}")')
