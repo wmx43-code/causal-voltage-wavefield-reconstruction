@@ -46,7 +46,7 @@ python replay.py --grid WECC --all --sweep
 
 GRU-SHRED 使用开发集隐藏真值。V7 使用给定源址、固定拓扑和整段时间窗。DAE-KF 和 Oracle-DAE 使用名义机网内部模型，仅作为外部基线运行。protocol 保存本机研究工作区中的实验驱动版本，涉及旧工程、仿真配置与外部软件的数据生成或白箱基线再训练，需要恢复原研究依赖。这与使用归档包复算 V8 逐帧预测是两个复现范围。
 
-paper 包含可编译的 IEEEtran 稿件（TPWRS 投稿版，正文 9 页，无补充材料）及其全部图片，执行 pdflatex manuscript.tex 两遍。原版 V7 与 V8 在技术访问权、源址设定、时序、样本及结论上均有区别。现场传输网实测和含通讯延迟的硬实时仍须另行验证。
+paper 包含可编译的 IEEEtran 稿件（TPWRS 投稿版，共 10 页，无补充材料）及其全部图片，执行 pdflatex manuscript.tex 两遍。原版 V7 与 V8 在技术访问权、源址设定、时序、样本及结论上均有区别。现场传输网实测和含通讯延迟的硬实时仍须另行验证。
 
 ## 投稿版追加实验（experiments_review18）
 
