@@ -1,0 +1,62 @@
+[
+  {
+    "file": "static_r8_14.npz",
+    "n": 14,
+    "tests": 20,
+    "woodbury": 7.361852507438061e-16,
+    "anchor": 0.0,
+    "fields": [
+      "Ybus_line",
+      "bus_ids",
+      "pmu_bus",
+      "V0",
+      "theta0"
+    ],
+    "source_sha": "c193dce138bd4d489329cfa8bbf37a5fb6d3cc4befda0bebc362f452793a5d3a"
+  },
+  {
+    "file": "static_r8_39.npz",
+    "n": 39,
+    "tests": 23,
+    "woodbury": 5.989892714731218e-16,
+    "anchor": 0.0,
+    "fields": [
+      "Ybus_line",
+      "bus_ids",
+      "pmu_bus",
+      "V0",
+      "theta0"
+    ],
+    "source_sha": "724c0a90b0d52430b6416e95b2f181cd5375f66de40600d4cb1c53d8ee25eed8"
+  },
+  {
+    "file": "static_r8_118.npz",
+    "n": 118,
+    "tests": 23,
+    "woodbury": 4.852576927331711e-16,
+    "anchor": 0.0,
+    "fields": [
+      "Ybus_line",
+      "bus_ids",
+      "pmu_bus",
+      "V0",
+      "theta0"
+    ],
+    "source_sha": "0235378e759d7282353ce0063ed585551da9eae6237b47b26b964bcad3251eae"
+  },
+  {
+    "file": "static_wecc240.npz",
+    "n": 243,
+    "tests": 21,
+    "woodbury": 1.9651484729260147e-15,
+    "anchor": 0.0,
+    "fields": [
+      "Ybus_line",
+      "bus_ids",
+      "pmu_bus",
+      "V0",
+      "theta0"
+    ],
+    "source_sha": "151fae451aaaa9e1c378a5174f712bdbdc8607ac0b5e3927973949f5f9516168"
+  }
+]

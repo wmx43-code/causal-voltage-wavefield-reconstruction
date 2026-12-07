@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "F:\claude1\电网模型审阅\真黑箱因果波场_V8\evaluate_v8.py", line 78, in <module>
+    if __name__=='__main__':main(sys.argv[1])
+                            ^^^^^^^^^^^^^^^^^
+  File "F:\claude1\电网模型审阅\真黑箱因果波场_V8\evaluate_v8.py", line 48, in main
+    native=sig==SIG[0];q,ys,lat,digest=predict(E,inp,VI,pooled if native else None,full=native,prefix=native and ei==0)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\claude1\电网模型审阅\真黑箱因果波场_V8\evaluate_v8.py", line 15, in predict
+    start=time.perf_counter_ns();q=r.step(v,c);lat.append((time.perf_counter_ns()-start)*1e-6)
+                                   ^^^^^^^^^^^
+  File "F:\claude1\电网模型审阅\真黑箱因果波场_V8\core\bb_receiver.py", line 138, in step
+    out,conf=project(reference,lo,hi,outerlo,outerhi,o,dv)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\claude1\电网模型审阅\真黑箱因果波场_V8\core\fusion.py", line 23, in project
+    if np.any(outer_lo>outer_hi):raise ValueError('Empty physical outer range')
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Empty physical outer range

@@ -1,0 +1,15 @@
+{
+  "comparison": "native hidden SSE vs static V and VI, stratify by network and event family; no model or parameter changes",
+  "generator": "c8fef3eeeaad6e716b1d3beda752f418b11200d2e9dfc4e06628be61ad1e6f24",
+  "grids": [
+    "IEEE14",
+    "IEEE39",
+    "IEEE118",
+    "WECC",
+    "IBR30"
+  ],
+  "n_per_mode": 8,
+  "receiver": "241a27403e808a7b3dea6bb43cf55f9efe363c325f06e507b3b3ae56afea868a",
+  "runner": "07898c8f158f30db208d753a05934771caced4985008f8d9924c4f8614a26411",
+  "seed": 102731831
+}

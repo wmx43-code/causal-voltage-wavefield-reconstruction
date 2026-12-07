@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{One-at-a-Time Sensitivity of Hand-Set Constants (Development Benchmark: 458 Faults, 240 Pulse and 240 Held Loads)}
+\label{tab:sens}
+\scriptsize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}llccll@{}}
+\toprule
+Constant (frozen) & Range & Pool/VI & WECC/VI & Wrong & Trade-off \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Estimator}} \\
+Floor (0.005) & 0.001--0.02 & 0.883--0.885 & 0.645--0.662 & $24\to 20$ & set $2\to 5$ \\
+Margin (0.35) & 0.15--0.75 & 0.882--0.883 & 0.645--0.646 & $22\to 0$ & correct $151\to 72$ \\
+$\pi_s$ factor (2) & 0.5--8 & 0.883--0.887 & 0.642--0.668 & 22 & point only \\
+\multicolumn{6}{@{}l}{\emph{Decision layer}} \\
+Compat.\ ($2\epsilon$) & $1\epsilon$--$4\epsilon$ & 0.899--0.905 & 0.739--0.746 & $12\to 2$ & set $5\to 107$ \\
+Level (0.01) & $10^{-4}$--$0.1$ & 0.905 & 0.746 & 6 & timely $115\to 126$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\columnwidth}\raggedright\scriptsize Pool/VI, WECC/VI: hidden-bus fault RMSE relative to static \texttt{V+I}. Wrong: wrong first-frame source singletons (of 458). Arrows give the values at the smallest and largest setting. set: median first-frame set size on WECC~243; correct: correct singletons; timely: pulses released within 100\,ms (of 240). Held-load false releases stayed 0/240 at every level.\end{minipage}
+\end{table}

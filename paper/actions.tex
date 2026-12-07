@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Source Screening, Line Identification, Deep-Valley Coverage, and Load-Release Decisions on Frozen Cohorts.}
+\label{tab:actions}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}llcccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{1st-Frame Source} & \multicolumn{2}{c}{Line Topology} & Deep Valley & \multicolumn{2}{c}{Load Release (Pulse)} & Held Load \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}\cmidrule(lr){8-9}\cmidrule(l){10-10}
+Cohort & Receiver & Contains & Wrong-1 & Exact Eq. & False Cut & Cov. ($<-0.1$) & $\le 100$\,ms & Full Win. & False Rel. \\
+\midrule
+Nominal (938) & Estimator (\texttt{VI-Dyn}) & 429/458 & 22/458 & 66/227 & 3/231 & 404/442 & -- & 169/240 & 4/240 \\
+\midrule
+Blind A (304) & Estimator (\texttt{VI-Dyn}) & 142/148 & 4/148 & 24/74 & 2/74 & 114/134 & 24/78 & 52/78 & 1/78 \\
+Blind A (304) & Decision layer (\texttt{AC-Compat}) & \textbf{146/148} & \textbf{0/148} & \textbf{34/74} & 2/74 & 114/134 & \textbf{36/78} & 51/78 & \textbf{0/78} \\
+\midrule
+Blind B (297) & Decision layer$^{\dagger}$ & 143/145 & \textbf{0/145} & 29/71 & \textbf{0/74} & 128/133 & 44/76 & 58/76 & 2/76 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\textwidth}\raggedright\footnotesize Median first-frame source-set size on Blind Cohort~A: 2 buses for the estimator and 7 for the decision layer (WECC~243: 2.5 vs.\ 107; IEEE~118: 2 vs.\ 79). $^{\dagger}$Run with an experimental refinement, not part of the method, that only moves point estimates on frames whose topology is still pending; all columns shown (source sets, line masks, valley intervals, release flags) are those of the decision layer.\end{minipage}
+\end{table*}

@@ -1,0 +1,67 @@
+{
+  "audit": "e42d3c7866e8c7807c9b6e4d35669aa9c171e773cbcbabff626be31c522c619a",
+  "policy": {
+    "core_imports": [
+      "numpy",
+      "math",
+      "dataclasses",
+      "ac_kcl_cut",
+      "blackbox_bank",
+      "fusion",
+      "bb_receiver"
+    ],
+    "development_fields": [
+      "grid",
+      "pu",
+      "pc",
+      "u",
+      "c"
+    ],
+    "excluded": [
+      "dynamic internal parameters",
+      "Jacobian or simulator response bank",
+      "unmeasured bus truth",
+      "event labels",
+      "future samples"
+    ],
+    "forbidden_attributes": [
+      "TDS",
+      "dae",
+      "fx",
+      "fy",
+      "gx",
+      "gy",
+      "Tf",
+      "load",
+      "save",
+      "savez",
+      "memmap",
+      "fromfile",
+      "tofile",
+      "ctypeslib",
+      "lib",
+      "__dict__",
+      "__class__"
+    ],
+    "network_fields": [
+      "Ybus",
+      "u0",
+      "bus_id",
+      "obs",
+      "edge_id",
+      "ends",
+      "stamp",
+      "meter_edge",
+      "meter_end",
+      "load_p",
+      "load_q",
+      "type",
+      "rating"
+    ],
+    "stream_inputs": [
+      "48 prefault voltage and current snapshots",
+      "one arrived voltage and current snapshot"
+    ]
+  },
+  "spec": "dcf6ccf8008f51c5e052588172c516ad27a514bd827e8530c2ee7d6109cffe57"
+}

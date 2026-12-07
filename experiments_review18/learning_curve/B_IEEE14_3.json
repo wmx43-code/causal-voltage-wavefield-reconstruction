@@ -1,0 +1,41 @@
+{
+ "stage": "B",
+ "grid": "IEEE14",
+ "arg": "3",
+ "n_train": 384,
+ "n_val": 96,
+ "train_from_T": 112,
+ "n_test": 20,
+ "n_cells": 25600,
+ "sse": {
+  "ridge_L1": 0.3441558448012138,
+  "ridge_L3": 0.3369734155451676,
+  "gru": 0.4026724948688322
+ },
+ "test_packets": [
+  "new0/p0058",
+  "new0/p0226",
+  "new0/p0119",
+  "new0/p0213",
+  "new0/p0295",
+  "new0/p0209",
+  "new0/p0248",
+  "new0/p0274",
+  "new1/p0065",
+  "new1/p0222",
+  "new1/p0072",
+  "new1/p0037",
+  "new1/p0305",
+  "new1/p0304",
+  "new1/p0179",
+  "new1/p0148",
+  "new2/p0035",
+  "new2/p0109",
+  "new2/p0211",
+  "new2/p0264"
+ ],
+ "elapsed_s": 1170.0,
+ "ridge_L1_lambda": 0.0001,
+ "ridge_L3_lambda": 0.001,
+ "gru_best_epoch": 1190
+}

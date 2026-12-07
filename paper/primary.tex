@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering
+\caption{Fault-Wavefield Accuracy of the Estimator (\texttt{VI-Dyn}) at the Nominal Operating Point (458 Faults, Top) and Under Operating-Point Shifts (69 Shifted Faults, Bottom).}
+\label{tab:primary}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{Panel A: Nominal Operating Point (458 Faults + 480 Loads = 938 Records; Pooled Across Independent Seed Draws)}} \\
+\midrule
+Grid & Rec./Seeds & \texttt{VI-Dyn} (mpu) & \texttt{V-Inv}/VI & \texttt{VI-Dyn}/V & \texttt{VI-Dyn}/VI & Rec./VI & Deep Cov.\ (Nadir MAE) \\
+\midrule
+IEEE 14 & 96/48 & 4.78 & 1.081 & 0.696 & \textbf{0.832} & 0.824 & 92/92 (0.028) \\
+IEEE 39 & 92/46 & 5.46 & 1.072 & 0.620 & \textbf{0.724} & 0.948 & 88/88 (0.055) \\
+IEEE 118 & 96/48 & 2.89 & 1.491 & 0.579 & \textbf{0.724} & 0.590 & 62/92 (0.081) \\
+IBR 30 & 83/43 & 19.63 & 0.997 & 0.718 & \textbf{0.974} & 1.000 & 73/81 (0.138) \\
+WECC 243 & 91/46 & 2.55 & 1.368 & 0.547 & \textbf{0.645} & 0.773 & 89/89 (0.022) \\
+\midrule
+\multicolumn{8}{@{}l}{\textbf{Panel B: Operating-Point Shifts (Balanced \texttt{PV+PQ} Redispatch: Load $\pm 4\%$, Inertia $\pm 15\%$, ZIP 15--100\%)}} \\
+\midrule
+Grid & Rec./Seeds & \texttt{VI-Dyn} (mpu) & \texttt{VI-Dyn}/V & \texttt{VI-Dyn}/VI [95\% Seed-Cluster CI] & Rec./VI & Deep Cov. & Nadir MAE (pu) \\
+\midrule
+IEEE 14 & 8/4 & 6.92 & 1.110 & \textbf{0.973} [0.905, 1.064] & 1.027 & 8/8 & 0.017 \\
+IEEE 39 & 16/8 & 5.41 & 0.519 & \textbf{0.693} [0.446, 0.797] & 0.756 & 16/16 & 0.060 \\
+IEEE 118 & 16/8 & 3.77 & 0.626 & \textbf{0.849} [0.753, 0.864] & 0.823 & 10/14 & 0.087 \\
+IBR 30 & 13/7 & 12.01 & 0.860 & \textbf{0.929} [0.832, 0.979] & 0.871 & 11/13 & 0.150 \\
+WECC 243 & 16/8 & 1.49 & 0.329 & \textbf{0.581} [0.464, 0.620] & 0.595 & 16/16 & 0.035 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{\textwidth}\raggedright\footnotesize \texttt{V-Inv}: voltage-only inversion baseline; VI, V: same-channel static \texttt{V+I} and voltage-only maps; Rec.: post-clearing frames only; Deep Cov.: nadirs below $-0.1$\,pu inside the conditional interval. Panel~A is the development benchmark; the post-freeze cohort is reported in Section~\ref{sec:est}. On the 480 nominal load records, \texttt{VI-Dyn}/V lies in $[0.923, 0.992]$.\end{minipage}
+\end{table*}

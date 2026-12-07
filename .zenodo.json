@@ -1,0 +1,19 @@
+{
+  "title": "Causal Black-Box Voltage Wavefield Reconstruction From Sparse PMUs Under Unknown Sources and Uncertain Topology: code, results, and manuscript sources",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Wang, Mingxiang",
+      "affiliation": "Zhejiang University of Technology"
+    }
+  ],
+  "description": "Research prototype of the causal black-box voltage wavefield receiver (estimator VI-Dyn and decision layer AC-Compat), frozen simulation benchmark scores, timing traces, label-trained baseline learning curve, constant sensitivity study, and the IEEEtran manuscript sources. All results are simulation-based.",
+  "keywords": [
+    "power systems",
+    "synchrophasors",
+    "voltage reconstruction",
+    "black-box identification"
+  ],
+  "version": "V8",
+  "doi": "10.5281/zenodo.24918242"
+}

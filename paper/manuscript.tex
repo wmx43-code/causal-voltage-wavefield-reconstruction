@@ -1,0 +1,265 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb,amsthm,graphicx,booktabs}
+\usepackage{cite,microtype}
+\usepackage[hidelinks]{hyperref}
+
+% Vertical white space only. IEEEtran fonts, margins and leading are inherited.
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\section}{3.0ex plus 1.5ex minus 1.5ex}{1.25ex plus .6ex minus .3ex}{}{}
+\patchcmd{\subsection}{3.5ex plus 1.5ex minus 1.5ex}{1.25ex plus .6ex minus .3ex}{}{}
+\makeatother
+\AddToHook{cmd/normalsize/after}{%
+  \setlength{\abovedisplayskip}{3.5pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayskip}{3.5pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}}
+\setlength{\textfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{6pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{5pt plus 1pt minus 1pt}
+\renewcommand{\dbltopfraction}{0.9}
+\setcounter{dbltopnumber}{3}
+\setlength{\IEEEiedtopsep}{1pt plus .5pt minus .5pt}
+\renewcommand{\IEEEbibitemsep}{0pt plus .3pt}
+
+% Choose legal tighter line breaks; preserve all text and math glyphs.
+% Body text only: table-note minipages keep normal spacing.
+\newif\iftightpara \tightparatrue
+\AddToHook{env/minipage/begin}{\tightparafalse}
+\AddToHook{para/begin}{\iftightpara\looseness=-1\relax
+    \spaceskip=0.212em plus .12em minus .06em\relax\fi}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\Var}{Var}
+
+\title{Causal Black-Box Voltage Wavefield Reconstruction From Sparse PMUs Under Unknown Sources and Uncertain Topology}
+\author{Mingxiang~Wang\thanks{M. Wang is with Zhejiang University of Technology, Hangzhou, China (e-mail: wmx431597@gmail.com).}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a fault strikes a sparsely metered transmission grid, phasor measurement units (PMUs) observe only isolated substations, while the fault location, post-fault line status, and internal device dynamics are unknown. This paper reconstructs the all-bus voltage-magnitude wavefield causally on every 20-ms frame from public network data and a single-port surrogate calibrated on unlabeled recordings. The estimator superposes the full voltage-and-current (\texttt{V+I}) boundary on the port response and weights post-fault recovery by measured reference variance; an optional decision layer screens fault sources by eliminating unknown generator currents, confirms load release, and publishes under a 20-ms deadline. On five simulated nonlinear grids with recorded noise, the estimator reduces WECC~243 hidden-bus fault RMSE to 0.645 times same-channel static \texttt{V+I} (0.659 on a post-freeze cohort) and to 0.41--0.55 times a linear \texttt{V+I} estimator trained on 48--384 hidden-bus labels (0.78 post-freeze). That estimator wins on IEEE~14 and IEEE~39 once hundreds of labels exist, but such labels require the internal device models that the black-box setting excludes. With phasor-domain input, the decision layer issued no wrong first-frame source singletons or false load releases on a frozen blind cohort, though with coarse source sets on large grids. Two propositions state the sensing limits.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Black-box port modeling, deadline-committed streaming, identifiability limits, synchrophasor measurements, topology uncertainty, voltage wavefield reconstruction.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{W}{ide-area} synchrophasor deployments routinely capture sharp voltage depressions at sparse substations~\cite{phadke} while leaving faulted buses and interior corridors unmeasured~\cite{liaosag,ortiz}. After fault clearing, an affected line may remain closed, one of several parallel or neighboring circuits may trip~\cite{tate,zhaolocation}, or lightly damped oscillations may persist across the grid. For control-room situational awareness, the primary output is the bus--time voltage-magnitude wavefield $v_{i,t} = |U_{i,t}| - |U_i^{\mathrm{pre}}|$, referenced to the pre-fault operating state, together with explicit uncertainty bounds (illustrated on a WECC~243 shifted line-trip event in Fig.~\ref{fig:wavefield}). Unresolved breaker hypotheses matter operationally only insofar as they imply distinct voltages at unmeasured buses.
+
+Existing wide-area estimators address different problem regimes. Model-based dynamic state estimators rely on Kalman filtering over specified generator, exciter, governor, and converter differential-algebraic equations (DAEs)~\cite{zhao_dse,singh2014decentralized,ghahremani2011ekfui,chai2025aukf}, including recent filters for inverter-based resources (IBRs)~\cite{huang2024ibrdse,zhao2026gfm}, whereas proprietary controls in third-party synchronous plants and IBRs are rarely disclosed to system operators, motivating terminal-level black-box modeling~\cite{dzelo2024hammerstein,garciareyes2026vsc,huang2026blackbox}. Learning-based estimators, from deep-learning Bayesian estimators~\cite{mestav2019bayesian} to graph neural and physics-informed graph models~\cite{kundacina2023gnn,moshtagh2025gnn,ngo2024pignn,cao2024pigl}, learn the measurement-to-state map from labeled samples generated with a network model. Sparse-PMU line-outage, fault, and event identification~\cite{zhu2012sparse,dwivedi2022quickest,li2019faulted,yildiz2024cnn,yildiz2025placement,taghipour2023event} locates or classifies the disturbance but does not reconstruct hidden-bus voltage trajectories. Conversely, data-driven spatial-temporal interpolators~\cite{liaosag,shred,pomarico2026shred} and graph-signal smoothers~\cite{dabush2023gsp,dinesh2023complex,ramakrishna2021gridgsp} generally use voltage-only inputs, require hidden-bus training labels, or smooth non-causally across the full disturbance record. In online monitoring, however, a receiver must publish an irreversible full-grid estimate on every 20-ms frame using only public static network parameters ($Y_{\text{bus}}$, pre-fault operating point, device ratings, and technology class) and unlabeled visible PMU recordings, without revising earlier frames once later breaker evidence arrives.
+
+This paper develops a causal black-box receiver for this setting, under simultaneous source uncertainty~\cite{lien}, post-fault topology ambiguity, operating-point shifts, and 50-Hz publishing deadlines. Both of its layers share one grouped single-port dynamic proxy~\cite{chakrabortty2011equiv} calibrated solely from visible stations~\cite{hiskens2001nonlinear,huang2013validation}. The contributions are:
+\begin{enumerate}
+\item \emph{Wavefield estimator (\texttt{VI-Dyn}):} Fault-on inversion over the full Ohm's-law complex boundary~\cite{baldwin1993observability}, with recovery fusion weighted by measured reference variance, removes the large-grid bias of voltage-only inversion. It is compared against static and label-trained estimators that see the same \texttt{V+I} channels.
+\item \emph{Decision layer (\texttt{AC-Compat}):} Projecting out unknown generator currents removed wrong first-frame source singletons, at the price of coarse source sets on large grids; a multi-channel held-versus-pulse test improves 100-ms load-release confirmation; and a deadline committer keeps published frames irreversible.
+\item \emph{Sensing limits:} Generator-shielded buses are not identifiable when generator currents are unrestricted, and one targeted branch-current PMU resolves them; bounded noise can make held and released loads indistinguishable within 100\,ms.
+\end{enumerate}
+The estimator alone is the default configuration for wavefield tracking; the decision layer is added when source sets or release flags trigger automatic actions (Section~\ref{sec:deploy}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_wavefield.png}
+\caption{WECC~243 shifted line-trip fault published under the 50-Hz deadline by the decision layer (0/128 fallbacks). (a)--(b) Simulated and published voltage changes (pu) and their bus--time maps (s); heights are linear, colors logarithmic outside $\pm0.001$\,pu. (c) Published minus simulated voltage; the colormap saturates at $\pm 0.1$\,pu, so the $+0.300$\,pu peak on bus~8005 (0.12\,s) is clipped. (d)--(e) At 0.14\,s, bus~8005 reaches $-0.788$\,pu in simulation, $-0.522$\,pu as published, and $-0.100$\,pu under static \texttt{V+I}. Whole-window hidden-bus RMSE is 2.69 vs.\ 6.91\,mpu. The 3-D panels order buses by internal index (1--243); the maps and text use WECC bus IDs. This is a different event from the bus-8005 sag in Fig.~\ref{fig:valleys}(a).}
+\label{fig:wavefield}
+\end{figure*}
+
+\section{Problem Formulation and Access Boundary}
+Let $\mathcal{N} = \{1,\dots,n\}$ denote the network buses, $\mathcal{O} \subset \mathcal{N}$ the buses equipped with complex voltage PMUs, and $\mathcal{M}$ the metered branch-current channels. At 50-Hz frames $t \in \{0,\dots,127\}$ (2.56\,s after a 48-frame pre-fault window), the receiver observes noisy complex phasors $(u_{\mathcal{O},t}, c_t) \in \C^{|\mathcal{O}|} \times \C^{|\mathcal{M}|}$, giving magnitude deviations $\Delta m_t = |u_{\mathcal{O},t}| - |\bar u_{\mathcal{O}}| \in \R^{|\mathcal{O}|}$ ($u, U, p \in \C$ denote complex phasors; $v, \Delta m \in \R$ denote magnitude deviations). On every tick, it causally emits, for every bus $i \in \mathcal{N}$, a point estimate $\widehat{v}_{i,t}$ of $v_{i,t} = |U_{i,t}| - |U_i^{\mathrm{pre}}|$, a model-conditional interval $[\ell_{i,t}, h_{i,t}]$, a measurement-only outer bound $[\ell^{\text{out}}_{i,t}, h^{\text{out}}_{i,t}]$, a reported source set $\mathcal{R}_t \subseteq \mathcal{N}$, a compatible line mask $\mathcal{E}_t$, and clearing/release flags. Ground truth takes $|U_i^{\mathrm{pre}}|$ from the noise-free pre-fault state at all buses.
+
+\subsection{Public Static Network Data and Known Boundary}
+The public static export contains the bus admittance matrix $Y_{\text{bus}}$, nominal complex operating voltages $u_0$, nominal loads $(P_0, Q_0)$, generator and IBR bus indices $\mathcal{G}$ with nameplate ratings, branch endpoints, and oriented current-meter stamps. On any closed metered branch $(a,b)$ with complex current $c_{a\to b} = y_{aa} u_a + y_{ab} u_b$ ($y_{ab}\neq 0$), Ohm's law provides an inferred remote complex voltage $\widetilde{u}_b = (c_{a\to b} - y_{aa}u_a)/y_{ab}$. Combining directly metered buses $\mathcal{O}$ with these one-hop inferred buses~\cite{baldwin1993observability} defines the \emph{known complex boundary} $\mathcal{K} \supseteq \mathcal{O}$ (on WECC~243, $|\mathcal{K}| = 117$ versus $|\mathcal{O}| = 50$ direct voltage PMUs). Direct voltage measurements take priority over inferred channels; when two inferred channels reach the same bus, the channel with smaller nominal algebraic noise amplification is selected.
+
+\subsection{Black-Box Information Boundary and Reproducibility Protocol}
+\label{sec:access}
+To prevent implicit white-box leakage, the plant simulator, offline calibration, and online receiver are strictly separated in software. The simulator generates nonlinear DAE trajectories and noisy PMU streams independently. Offline development accesses only the public static export and unlabeled visible PMU recordings $(u_{\mathcal{O},t}, c_t)$, with no access to internal DAE equations, hidden-bus truth, or event labels. Online evaluation freezes all calibrated port banks and scalar parameters prior to running blind test cohorts (verified via cryptographic file hashes and static import checks), and event labels enter solely during post-replay scoring. The estimator and the decision layer share the same frozen single-port response bank.
+
+\section{Causal Black-Box Wavefield Architecture}
+
+\subsection{Grouped Single-Port Surrogate and Baseline Limitations}
+The underlying dynamic surrogate couples the public linearized complex network with low-order grouped terminal proxies~\cite{chakrabortty2011equiv} indexed by device class: a three-state synchronous machine proxy (angle, speed, internal voltage perturbation; parameterized by Norton reactance, inertia scale, damping, voltage time constant, and feedback gain) and a two-state inverter proxy (droop-like active and voltage states with time constants), scaled at each bus in $\mathcal{G}$ by its public nameplate rating. Stacking terminal states in $x_t$ and denoting an incremental two-coordinate complex current injection at bus $s$ by $a_t \in \R^2$, backward-Euler discretization at $\Delta t = 20$\,ms yields the linear time-invariant bank
+\begin{equation}
+x_{t+1} = F x_t + G a_t, \qquad \delta u_t = C x_t + D a_t,
+\label{eq:port}
+\end{equation}
+from which step-response tensors $K \in \C^{129 \times n \times 2 \times n}$ (intact grid; first index is the lag $a = 0,\dots,128$ frames after onset) and $L \in \C^{129 \times n_e \times n}$ (single-line openings) are precomputed offline.
+
+Port parameters and empirical discrepancy scales $(\eta, \eta_{\text{mag}}, \eta_{\text{VI}})$ are fitted from visible stations alone~\cite{hiskens2001nonlinear,huang2013validation} by leave-one-PMU-out cross-prediction: each PMU $m \in \mathcal{O}$ is withheld in turn, the disturbance amplitude is fit from $\mathcal{O}\setminus\{m\}$, and the relative residual is evaluated at $m$. In a standard voltage-inversion baseline (\texttt{V-Inv}), fault-on normal equations run only on $\mathcal{O}$, the dynamic prediction is anchored via graph harmonic extension~\cite{dabush2023gsp,dinesh2023complex,ramakrishna2021gridgsp} $f = d + H(y - M d)$, and recovery fusion weights dynamic mismatch against the direct voltage noise floor $\kappa\bar\sigma_V^2$.
+
+On large grids such as WECC~243, that voltage-only baseline exhibits three structural weaknesses: (i) discarding branch currents in $\mathcal{K}\setminus\mathcal{O}$ during fault-on inversion severely underestimates deep hidden valleys (by up to $0.682$\,pu on WECC bus~2605) and raises pooled fault RMSE $36.8\%$ above static \texttt{V+I}; (ii) weighting recovery fusion against pure voltage noise $\kappa\bar\sigma_V^2$ ignores the noise amplification of Ohm's-law boundary references (on WECC, empirical reference variance is $326\times\bar\sigma_V^2$), pulling recovery prematurely toward noisy static maps; and (iii) unscreened port residuals can lock onto a wrong single bus when unknown generator controls depart from the grouped proxy. The estimator (Section~\ref{sec:estimator}) addresses (i)--(ii); the decision layer (Section~\ref{sec:decision}) addresses (iii).
+
+\subsection{Estimator (\texttt{VI-Dyn}): \texttt{V+I} Dynamic Superposition and Empirical-Variance Fusion}
+\label{sec:estimator}
+\subsubsection{Mismatch-Floored Whitened \texttt{V+I} Localization}
+From the 48-frame pre-fault window, let $\Delta p_{\mathcal{K}}(t) = p_{\mathcal{K}}(t) - \bar p_{\mathcal{K}}$ be the complex voltage increment across all Ohm's-law known buses $\mathcal{K}$. Because current-inferred remote buses carry higher noise than direct voltage PMUs while linear port mismatch limits achievable precision, each channel $k \in \mathcal{K}$ receives weight
+\begin{align}
+w_k &= \bigl(\max(\sigma_k,\; 0.005\;\text{pu})\bigr)^{-1}, \nonumber\\
+r_w &= \max_{\tau < 0} \| W \Delta p_{\mathcal{K}}(\tau) \|_2,
+\label{eq:whiten}
+\end{align}
+where $W = \mathrm{diag}(w_k)$ and $\sigma_k$ is the pre-fault per-component standard deviation. On fault-on frame $a = t - t_{\text{on}} \ge 0$, stacking real and imaginary parts of $W \Delta p_{\mathcal{K}}(t)$ into $y_w(t)$ and $W K_{a, s, \mathcal{K}}$ into $X_{s,a}$ updates $2\times 2$ causal normal equations per bus $s \in \mathcal{N}$:
+\begin{align}
+\Gamma_s(t) &= \sum_{j=0}^{a} X_{s,j}^\top X_{s,j}, \nonumber\\
+\hat\beta_s(t) &= \Gamma_s(t)^{-1} \sum_{j=0}^{a} X_{s,j}^\top y_w(t_{\text{on}}+j),
+\label{eq:normeq}
+\end{align}
+with cumulative whitened residual $\rho_s(t) = \sqrt{\sum_{j=0}^{a}\|y_w\|_2^2 - \hat\beta_s^\top \sum X_{s,j}^\top y_w}$. Buses satisfying $\rho_s(t) \le \rho_{\min}(t) + \max(r_w\sqrt{a+1},\; 0.35\,\rho_{\min}(t))$ form the dynamic candidate set $\mathcal{D}_t$, which the estimator uses directly as its mixing set $\mathcal{S}_t$; the decision layer refines it (Section~\ref{sec:decision}).
+
+Only $\kappa = \|H\|_F^2/n$ (used below) is derived from public data. The $0.005$-pu floor, the margin $0.35$, the factor $2$ in $\pi_s$, the $2\epsilon^{(\gamma)}$ margin in~\eqref{eq:compat}, and the level $0.01$ in~\eqref{eq:loadpen} were hand-set on the development benchmark and frozen before the held-out cohorts; Section~\ref{sec:sens} varies each one at a time. At native noise the floor binds on every channel of IEEE~14, IEEE~39, and IBR~30, so $W$ there acts as a uniform scaling; on IEEE~118 and WECC~243, 0.2\% and 2.2\% of the channel--record pairs lie above it.
+
+\subsubsection{Exact Complex \texttt{V+I} Dynamic Superposition}
+Let $M_c \in \C^{n \times |\mathcal{K}|}$ be the intact-network linear complex AC-KCL extension operator satisfying $(M_c)_{k,\cdot} = e_k^\top$ for $k \in \mathcal{K}$, derived solely from $Y_{\text{bus}}$ and $u_0$. For every candidate $s \in \mathcal{S}_t$ with port-bank wavefield $\delta^{(s)}(t) = K_{a, s} \hat\beta_s(t) \in \C^n$, we construct the candidate complex voltage field by linear superposition:
+\begin{equation}
+u_{\text{tot}}^{(s)}(t) = u_0 + \delta^{(s)}(t) + M_c\bigl(\Delta p_{\mathcal{K}}(t) - \delta_{\mathcal{K}}^{(s)}(t)\bigr),
+\label{eq:superpos}
+\end{equation}
+with magnitude change $f_{\text{VI}}^{(s)}(t) = |u_{\text{tot}}^{(s)}(t)| - |u_0|$. Equation~\eqref{eq:superpos} enforces the full complex \texttt{V+I} boundary on $\mathcal{K}$ while preserving the localized fault sink $\delta^{(s)}$ at candidate bus $s$ (including parallel-twin buses). Candidate fields are blended with likelihood weights $\pi_s \propto \exp\!\bigl(-2[(\rho_s/\rho_{\min})^2 - 1]\bigr)$ to form $\widehat{v}_{\text{fault}}(t) = \sum_{s\in\mathcal{S}_t} \pi_s f_{\text{VI}}^{(s)}(t)$. The model-conditional interval inflates the candidate hull $[\min_s f_{\text{VI}}^{(s)}, \max_s f_{\text{VI}}^{(s)}]$ by the leave-station empirical scale $\eta_{\text{VI}}\|\Delta m_t\|_{\text{rms}}$ plus the worst-case $2\times 2$ least-squares parameter sensitivity $\|K_{a,s}\|_F / \sqrt{\lambda_{\min}(\Gamma_s(t))}$.
+
+\subsubsection{Empirical-Variance Post-Fault Recovery Fusion}
+After causal clearing detection at $t_{\text{off}}$, the port response becomes $\delta_{\text{rec}}^{(s)}(t) = (K_{t-t_{\text{on}}, s} - K_{t-t_{\text{off}}, s})\hat\beta_s$. For each surviving topology hypothesis $e \in \mathcal{E}_t$ (preserving equivalence classes of unmetered parallel circuits), the anchored dynamic field $d_e = \tilde d_e + H(\Delta m_t - M\tilde d_e)$ with $\tilde d_e = |u_0 + L_{t-t_{\text{off}}, e} + \delta_{\text{rec}}| - |u_0|$ is fused with the conditional static \texttt{V+I} reference $r_e$ via
+\begin{equation}
+\widehat{v}_e = (1 - \alpha_e)\, d_e + \alpha_e\, r_e, \qquad
+\alpha_e = \frac{\hat s_e}{\hat s_e + \hat v_{\text{ref}}},
+\label{eq:fusion}
+\end{equation}
+where $\hat s_e = \max\bigl(0,\, \frac{1}{|\mathcal{O}|}\|\Delta m_t - M\tilde d_e\|_2^2 - \bar\sigma_V^2\bigr)$ is the excess pre-anchor dynamic mismatch and
+\begin{align}
+\hat v_{\text{ref}} &= \max\!\bigl(\kappa \bar\sigma_V^2,\; \hat v_{\text{net}}\bigr), \nonumber\\
+\hat v_{\text{net}} &= \frac{1}{n}\sum_{i=1}^n \widehat{\Var}_{\tau < 0}\!\bigl(|u_{0,i} + (M_c \Delta p_{\mathcal{K}}(\tau))_i|\bigr).
+\label{eq:refvar}
+\end{align}
+Estimating $\hat v_{\text{net}}$ empirically from pre-fault \texttt{V+I} fluctuations requires no event labels and prevents current-amplified reference noise from dominating recovery fusion on large networks. All onset and weak-load detection thresholds are likewise calibrated strictly from unlabeled visible recordings.
+
+\subsection{Decision Layer (\texttt{AC-Compat}): Source Screening, Load Release, and Deadline Publishing}
+\label{sec:decision}
+\subsubsection{Generator-Current-Eliminating Source Compatibility}
+To prevent wrong single-bus source locks when unknown generator dynamics violate the grouped port model, consider the two passive load linearization endpoints $\gamma \in \{0, 1\}$ (constant current and constant admittance):
+\begin{align}
+Y^{(\gamma)} &= Y_{\text{bus}} + \gamma\,\mathrm{diag}\!\left(\frac{(P_0 + jQ_0)^*}{|u_0|^2}\right) + \sum_{g\in\mathcal{G}} e_g e_g^\top, \nonumber\\
+Z^{(\gamma)} &= \bigl(Y^{(\gamma)}\bigr)^{-1},
+\label{eq:ygamma}
+\end{align}
+where the unit shunt on $\mathcal{G}$ ensures nonsingularity on all studied networks and is absorbed into the free unknown generator currents $i_{\mathcal{G}}$. With pre-fault complex whitener $W_0 = \mathrm{diag}(\sigma_k^{-1})$ on $\mathcal{K}$, eliminating the generator-current subspace $W_0 Z^{(\gamma)}_{\mathcal{K},\mathcal{G}}$ yields
+\begin{align}
+P_\perp^{(\gamma)} &= \Bigl(I - (W_0 Z^{(\gamma)}_{\mathcal{K},\mathcal{G}})(W_0 Z^{(\gamma)}_{\mathcal{K},\mathcal{G}})^+\Bigr) W_0, \nonumber\\
+a_s^{(\gamma)} &= P_\perp^{(\gamma)} Z^{(\gamma)}_{\mathcal{K}, s},
+\label{eq:proj}
+\end{align}
+with pre-fault projected noise bound $\epsilon^{(\gamma)} = \max_{\tau < 0} \|P_\perp^{(\gamma)}\xi_{\mathcal{K}}(\tau)\|_2$. For post-fault complex increment $\Delta p_{\mathcal{K}}(t)$ and $x = P_\perp^{(\gamma)}\Delta p_{\mathcal{K}}(t)$, the single-source orthogonal residual is $c_s^{(\gamma)} = \bigl(\|x\|_2^2 - |\langle \hat a_s^{(\gamma)}, x\rangle|^2\bigr)^{1/2}$ ($\hat a_s^{(\gamma)} = a_s^{(\gamma)}/\|a_s^{(\gamma)}\|_2$), with $c_s^{(\gamma)} = \|x\|_2$ if $a_s^{(\gamma)} = 0$. Each endpoint retains the set $\mathcal{C}_\gamma$ of buses satisfying
+\begin{equation}
+c_s^{(\gamma)} \le \min_{q\in\mathcal{N}} c_q^{(\gamma)} + 2\epsilon^{(\gamma)}.
+\label{eq:compat}
+\end{equation}
+On fault-on frames, the decision layer combines $\mathcal{C} = \mathcal{C}_0 \cup \mathcal{C}_1$ with $\mathcal{D}_t$ via $\mathcal{D}_t \cap \mathcal{C}$ when nonempty and $\mathcal{D}_t \cup \mathcal{C}$ otherwise. On the onset frame, a singleton is expanded by the winners of leave-one-station-out refits within $2r_w$ of the minimum and by precomputed network-equivalent sites, forming the point-mixing set $\mathcal{S}_t$. When both endpoints and $\mathcal{S}_t$ agree on a single bus, its point estimate is clipped between the two endpoint predictions.
+
+For the reported compatible set $\mathcal{R}_t$, let $A_\gamma = \{s : c_s^{(\gamma)} \le 2\epsilon^{(\gamma)}\}$ and $A = A_0 \cup A_1$. Starting from $\mathcal{S}_t$ (or $A$ when $A$ is a singleton inside $\mathcal{S}_t$), invisible sites are added whenever $\|x\|_2 \le 2\epsilon^{(\gamma)}$, followed by projected aliases (collinear source directions at both endpoints, or jointly invisible). Across frames, $\mathcal{R}_{t-1} \cap A$ is carried forward when both $A_\gamma$ are nonempty (otherwise all prior candidates are retained). Candidates outside $\mathcal{S}_t$ widen the conditional interval without distorting the point mixture.
+
+\subsubsection{Multi-Channel Causal Held-vs.-Pulse Load Release}
+For small non-fault load steps (sustained or pulse-released), voltage magnitude alone often has insufficient signal-to-noise ratio within 100\,ms. At each frame we construct a three-channel feature vector across $\mathcal{O}$ combining magnitude deviation, center-of-inertia (COI) relative angle, and common-mode angle rate,
+\begin{equation}
+f_t = \Bigl[\,\Delta m_t,\;\; \bigl(\angle(u_{\mathcal{O},t}/\bar u_{\mathcal{O}}) - \bar\theta_t\mathbf{1}\bigr)\odot |\bar u_{\mathcal{O}}|,\;\; \bar\theta_t - \bar\theta_{t-1}\,\Bigr],
+\label{eq:loadfeat}
+\end{equation}
+stacked with its AR(1) pre-whitened edge channel $f_t - \phi f_{t-1}$ ($\phi$ fitted on the pre-event window) and standardized by pre-fault quiet scales. Precomputed causal Gram tables compare the best held-load fit $J_{\text{held}}(t)$ against the best pulse-release fit $J_{\text{pulse}}(t)$ over all candidate sites and onset/release times $(t_s, t_e)$. Release confirmation requires three simultaneous guards: out-of-sample bias subtraction estimated on $[t_e - L, t_e)$, leave-one-PMU-out spatial support $E_{\text{loo}} = \sum_{m\in\mathcal{O}} e_m - \max(0, \max_m e_m)$, and exceeding an innovation-variance-inflated log threshold
+\begin{align}
+\tau_t &= 2\nu_t \ln\!\left(\frac{n(t+1)^2}{0.01}\right), \nonumber\\
+\nu_t &= \max\!\left(1,\, \widehat{\Var}(q^\top \hat u),\, \tfrac{1}{2}\widehat{\Var}(\Delta e_{\text{pre}}^\top \hat u)\right),
+\label{eq:loadpen}
+\end{align}
+where $\hat u$ is the unit direction of the proposed release signature, $q$ holds pre-fault quiet features, and $\Delta e_{\text{pre}}$ holds first-differenced pre-release residuals.
+
+\subsubsection{Irreversible 50-Hz Deadline Publishing}
+Offline median runtime does not ensure on-time delivery when isolated frames stall. The decision layer separates pacing, solving, and commitment into three processes: a 50-Hz frame sender, a compute worker, and a deadline committer that irreversibly publishes the best available full-grid estimate at $t_{\text{sample}} + 18$\,ms (2-ms margin); if the dynamic solve is not ready, it publishes the voltage-only harmonic static map. Late solves never retroactively overwrite an earlier fallback. The committer is an ordinary user-space process whose own wake-up can be delayed by the operating system, so on-time publication is an empirical result (Section~\ref{sec:timing}), not a guarantee.
+
+\input{primary}
+\input{refs}
+
+\subsection{Structural Identifiability and Bounded-Noise Limits}
+Two physical barriers govern what any causal black-box receiver can certify on a fixed PMU layout.
+
+\begin{proposition}[Generator-Shielded Non-Identifiability and Single-PMU Recovery]
+\label{prop:shield}
+Suppose every network neighbor of an unmeasured faulted bus $s \notin \mathcal{K}$ belongs to the generator set $\mathcal{G}$, and no branch incident to $s$ is current-metered. Then for every passive load model $\gamma \in \{0,1\}$, the eliminated-generator sensitivity vanishes identically: $a_s^{(\gamma)} = P_\perp^{(\gamma)} Z_{\mathcal{K}, s}^{(\gamma)} = 0$. If the neighboring generator currents are treated as unrestricted unknowns (no current limit and no dynamic model, as in the black-box access boundary), distinct fault shunts can therefore yield different $U_s$ under identical external measurements ($\Delta u_{\mathcal{O}} = 0$, $\Delta c_{\mathcal{M}} = 0$). Adding a single current-metered PMU on any branch $(g, s)$ incident to $s$ moves $s$ into $\mathcal{K}$ and restores direct Ohm's-law identification up to meter noise.
+\end{proposition}
+\begin{proof}
+By KCL at bus $s$, the fault current $i_f = -U_s / Z_f$ divides exclusively among the branches connecting $s$ to $\mathcal{N}(s) \subseteq \mathcal{G}$. Adjusting the free generator current injections $i_g$ ($g\in\mathcal{N}(s)$) by the negative of the incident branch-current increments leaves every bus voltage $U_k$ ($k \neq s$) and every non-incident branch current invariant, implying $Z_{\mathcal{K},s}^{(\gamma)} \in \mathrm{range}(Z_{\mathcal{K},\mathcal{G}}^{(\gamma)})$ and hence $P_\perp^{(\gamma)} Z_{\mathcal{K},s}^{(\gamma)} = 0$. Measuring $c_{g\to s}$ together with $u_g$ directly yields $u_s = (c_{g\to s} - y_{gg}u_g)/y_{gs}$.
+\end{proof}
+IEEE~118 bus~67 exemplifies Proposition~\ref{prop:shield}, as its sole neighbors are generators~62 and~66 on unmetered branches. Machine dynamics may shrink this ambiguity in reality, but nameplate ratings do not bound short-term fault current, so we do not use them to exclude family members. A dual topological barrier arises from \emph{parallel twins} such as WECC buses~2605 and~2606, which share identical neighbors $\{2607, 2621\}$ with canonical observable subspace cosines $[1.00000, 1.00000]$ across all 117 known buses and are thus indistinguishable from external PMUs.
+
+\begin{proposition}[Bounded-Noise Causal Prefix Overlap for 100-ms Load Release]
+\label{prop:prefix}
+Let $(y^{\text{pulse}}, y^{\text{held}})$ be a paired load-step trajectory pair sharing an identical pre-fault state and onset, differing only by whether the load releases at $t_e$. Under per-channel bounded observation noise $|\xi_{k,\tau}| \le \varepsilon_k$ (the envelope radius), if
+\begin{equation}
+\max_{t_e \le \tau \le t_e + \Delta} \max_{k} \frac{|y^{\text{pulse}}_{k,\tau} - y^{\text{held}}_{k,\tau}|}{2\varepsilon_k} \le 1,
+\label{eq:overlap}
+\end{equation}
+then there exists a common feasible observation prefix $z_{0:t_e+\Delta}$ realizable under both hypotheses. Hence no causal detector can guarantee simultaneous 0\% false-release rate on held loads and 100\% release confirmation within horizon $\Delta$ on that pair.
+\end{proposition}
+\begin{proof}
+Setting $z_{k,\tau} = \tfrac{1}{2}(y^{\text{pulse}}_{k,\tau} + y^{\text{held}}_{k,\tau})$ gives $|z_{k,\tau} - y^{\text{pulse}}_{k,\tau}| = |z_{k,\tau} - y^{\text{held}}_{k,\tau}| = \tfrac{1}{2}|y^{\text{pulse}}_{k,\tau} - y^{\text{held}}_{k,\tau}| \le \varepsilon_k$ for all $k$ and $\tau \le t_e + \Delta$, so both hypotheses produce the identical observation sequence $z_{0:t_e+\Delta}$ within the noise box. Any deterministic or randomized causal rule outputs the same decision distribution on $z_{0:t_e+\Delta}$, bounding the sum of true-release and true-hold probabilities by $1$ on that worst-case prefix.
+\end{proof}
+
+\input{experiments}
+\input{interpretation}
+
+\begin{thebibliography}{99}
+\bibitem{phadke}
+A.~G. Phadke and J.~S. Thorp, \emph{Synchronized Phasor Measurements and Their Applications}, 2nd~ed. Cham, Switzerland: Springer, 2017.
+\bibitem{liaosag} H.~Liao, J.~V. Milanovi{\'c}, M.~Rodrigues, and A.~Shenfield, ``Voltage sag estimation in sparsely monitored power systems based on deep learning and system area mapping,'' \emph{IEEE Trans. Power Del.}, vol.~33, no.~6, pp.~3162--3172, 2018.
+\bibitem{ortiz} G.~Ortiz, C.~Rehtanz, and G.~Colom{\'e}, ``Monitoring of power system dynamics under incomplete PMU observability condition,'' \emph{IET Gener. Transm. Distrib.}, vol.~15, pp.~1435--1450, 2021.
+\bibitem{tate} J.~E. Tate and T.~J. Overbye, ``Line outage detection using phasor angle measurements,'' \emph{IEEE Trans. Power Syst.}, vol.~23, no.~4, pp.~1644--1652, 2008.
+\bibitem{zhaolocation} Y.~Zhao, A.~Goldsmith, and H.~V. Poor, ``On PMU location selection for line outage detection in wide-area transmission networks,'' \emph{Proc. IEEE PES Gen. Meeting}, 2012, doi: 10.1109/PESGM.2012.6344572.
+\bibitem{zhao_dse} J.~Zhao, A.~G{\'o}mez-Exp{\'o}sito, M.~Netto, L.~Mili, A.~Abur, V.~Terzija, I.~Kamwa, B.~Pal, A.~K. Singh, J.~Qi, Z.~Huang, and A.~P.~S. Meliopoulos, ``Power system dynamic state estimation: Motivations, definitions, methodologies, and future work,'' \emph{IEEE Trans. Power Syst.}, vol.~34, no.~4, pp.~3188--3198, Jul. 2019.
+\bibitem{singh2014decentralized}
+A.~K. Singh and B.~C. Pal, ``Decentralized dynamic state estimation in power systems using unscented transformation,'' \emph{IEEE Trans. Power Syst.}, vol.~29, no.~2, pp. 794--804, Mar. 2014.
+\bibitem{ghahremani2011ekfui}
+E.~Ghahremani and I.~Kamwa, ``Dynamic state estimation in power system by applying the extended {Kalman} filter with unknown inputs to phasor measurements,'' \emph{IEEE Trans. Power Syst.}, vol.~26, no.~4, pp. 2556--2566, Nov. 2011.
+\bibitem{chai2025aukf} B.~Chai, S.~C. Chan, and Y.~Hou, ``Robust adaptive fading unscented {Kalman} filter for decentralized dynamic state estimation in power systems under unknown inputs and covariance mismatches,'' \emph{IEEE Trans. Power Syst.}, vol.~40, no.~6, pp.~4732--4745, Nov. 2025.
+\bibitem{huang2024ibrdse} H.~Huang, Y.~Lin, X.~Lu, Y.~Zhao, and A.~Kumar, ``Dynamic state estimation for inverter-based resources: A control-physics dual estimation framework,'' \emph{IEEE Trans. Power Syst.}, vol.~39, no.~5, pp.~6456--6468, Sep. 2024.
+\bibitem{zhao2026gfm} X.~Zhao, M.~Netto, and J.~Zhao, ``A novel discrete-time state-space model for decentralized dynamic state estimation of grid-forming inverters,'' \emph{IEEE Trans. Power Syst.}, vol.~41, no.~3, pp.~1963--1977, May 2026.
+\bibitem{dzelo2024hammerstein}
+A.~D{\v{z}}elo, A.~Me{\v{s}}anovi{\'c}, and M.~{\'C}osovi{\'c}, ``Identification of black-box inverter-based resource control using {Hammerstein--Wiener} models,'' in \emph{Proc. IEEE PES ISGT Europe}, 2025, doi: 10.1109/ISGTEurope64741.2025.11305262.
+\bibitem{garciareyes2026vsc}
+L.~A. Garcia-Reyes, J.~Ar{\'e}valo-Soler, O.~Gomis-Bellmunt, E.~Prieto-Araujo, V.~A. Lacerda, M.~Martin-Almenta, E.~Nu{\~n}o-Mart{\'i}nez, and J.~Renedo, ``Enabling small-signal stability analysis of black-box voltage source converters in large-scale modern power systems,'' \emph{arXiv preprint arXiv:2605.11140}, May 2026.
+\bibitem{huang2026blackbox} H.~Huang and Y.~Lin, ``Learning to model the dynamics of black-box inverter-based resources with multiple unknown control modes from noisy measurement data,'' \emph{IEEE Trans. Smart Grid}, vol.~17, no.~3, pp.~2530--2543, May 2026.
+\bibitem{mestav2019bayesian} K.~R. Mestav, J.~Luengo-Rozas, and L.~Tong, ``Bayesian state estimation for unobservable distribution systems via deep learning,'' \emph{IEEE Trans. Power Syst.}, vol.~34, no.~6, pp.~4910--4920, Nov. 2019.
+\bibitem{kundacina2023gnn} O.~Kundacina, M.~Cosovic, D.~Miskovic, and D.~Vukobratovic, ``Graph neural networks on factor graphs for robust, fast, and scalable linear state estimation with {PMUs},'' \emph{Sustain. Energy Grids Netw.}, vol.~34, Art.~no.~101056, Jun. 2023.
+\bibitem{moshtagh2025gnn} S.~Moshtagh, B.~Azimian, M.~Golgol, and A.~Pal, ``Topology-aware graph neural network-based state estimation for {PMU}-unobservable power systems,'' \emph{IEEE Trans. Power Syst.}, vol.~40, no.~6, pp.~4547--4560, Nov. 2025.
+\bibitem{ngo2024pignn} Q.-H. Ngo, B.~L.~H. Nguyen, T.~V. Vu, J.~Zhang, and T.~Ngo, ``Physics-informed graphical neural network for power system state estimation,'' \emph{Appl. Energy}, vol.~358, Art.~no.~122602, Mar. 2024.
+\bibitem{cao2024pigl} D.~Cao, J.~Zhao, W.~Hu, N.~Yu, J.~Hu, and Z.~Chen, ``Physics-informed graphical learning and {Bayesian} averaging for robust distribution state estimation,'' \emph{IEEE Trans. Power Syst.}, vol.~39, no.~2, pp.~2879--2892, Mar. 2024.
+\bibitem{zhu2012sparse} H.~Zhu and G.~B. Giannakis, ``Sparse overcomplete representations for efficient identification of power line outages,'' \emph{IEEE Trans. Power Syst.}, vol.~27, no.~4, pp.~2215--2224, Nov. 2012.
+\bibitem{dwivedi2022quickest} A.~Dwivedi and A.~Tajer, ``Scalable quickest line outage detection and localization via graph spectral analysis,'' \emph{IEEE Trans. Power Syst.}, vol.~37, no.~1, pp.~590--602, Jan. 2022.
+\bibitem{li2019faulted} W.~Li, D.~Deka, M.~Chertkov, and M.~Wang, ``Real-time faulted line localization and {PMU} placement in power systems through convolutional neural networks,'' \emph{IEEE Trans. Power Syst.}, vol.~34, no.~6, pp.~4640--4651, Nov. 2019.
+\bibitem{yildiz2024cnn} T.~Yildiz and A.~Abur, ``Convolutional neural network-assisted fault detection and location using few {PMUs},'' \emph{Electr. Power Syst. Res.}, vol.~235, Art.~no.~110705, Oct. 2024.
+\bibitem{yildiz2025placement} T.~Yildiz and A.~Abur, ``Sparse {PMU} placement algorithm for enhanced detection and identification of power grid events,'' \emph{IEEE Trans. Power Syst.}, vol.~40, no.~2, pp.~1843--1853, Mar. 2025.
+\bibitem{taghipour2023event} N.~Taghipourbazargani, G.~Dasarathy, L.~Sankar, and O.~Kosut, ``A machine learning framework for event identification via modal analysis of {PMU} data,'' \emph{IEEE Trans. Power Syst.}, vol.~38, no.~5, pp.~4165--4176, Sep. 2023.
+\bibitem{shred} J.~P.~Williams, O.~Zahn, and J.~N.~Kutz, ``Sensing with shallow recurrent decoder networks,'' \emph{Proc. R. Soc. A}, vol.~480, no.~2298, Art.~no.~20240054, 2024.
+\bibitem{pomarico2026shred}
+A.~Pomarico, A.~Berizzi, and J.~N. Kutz, ``A shallow recurrent decoder for dynamic state estimation with a limited number of {PMUs} in power systems,'' \emph{arXiv preprint arXiv:2607.00116}, Jul. 2026.
+\bibitem{dabush2023gsp}
+L.~Dabush, A.~Kroizer, and T.~Routtenberg, ``State estimation in partially observable power systems via graph signal processing tools,'' \emph{Sensors}, vol.~23, no.~3, p. 1387, 2023.
+\bibitem{dinesh2023complex} C.~Dinesh, J.~Wang, G.~Cheung, and P.~Srikantha, ``Complex graph Laplacian regularizer for inferencing grid states,'' \emph{Proc. IEEE SmartGridComm}, 2023, doi: 10.1109/SmartGridComm57358.2023.10333891.
+\bibitem{ramakrishna2021gridgsp}
+R.~Ramakrishna and A.~Scaglione, ``Grid-graph signal processing ({Grid-GSP}): A graph signal processing framework for the power grid,'' \emph{IEEE Trans. Signal Process.}, vol.~69, pp. 2725--2739, 2021.
+\bibitem{lien} K.-P. Lien, C.-W. Liu, C.-S. Yu, and J.-A. Jiang, ``Transmission network fault location observability with minimal PMU placement,'' \emph{IEEE Trans. Power Del.}, vol.~21, no.~3, pp.~1128--1136, 2006.
+\bibitem{chakrabortty2011equiv}
+A.~Chakrabortty, J.~H. Chow, and A.~Salazar, ``A measurement-based framework for dynamic equivalencing of large power systems using wide-area phasor measurements,'' \emph{IEEE Trans. Smart Grid}, vol.~2, no.~1, pp. 68--81, Mar. 2011.
+\bibitem{hiskens2001nonlinear}
+I.~A. Hiskens, ``Nonlinear dynamic model evaluation from disturbance measurements,'' \emph{IEEE Trans. Power Syst.}, vol.~16, no.~4, pp. 702--710, Nov. 2001.
+\bibitem{huang2013validation}
+Z.~Huang, P.~Du, D.~Kosterev, and S.~S. Yang, ``Generator dynamic model validation and parameter calibration using phasor measurements at the point of connection,'' \emph{IEEE Trans. Power Syst.}, vol.~28, no.~2, pp. 1939--1949, May 2013.
+\bibitem{baldwin1993observability}
+T.~L. Baldwin, L.~Mili, M.~B. Boisen, Jr., and R.~Adapa, ``Power system observability with minimal phasor measurement placement,'' \emph{IEEE Trans. Power Syst.}, vol.~8, no.~2, pp. 707--715, May 1993.
+\bibitem{andes} H.~Cui, F.~Li, and K.~Tomsovic, ``Hybrid symbolic-numeric framework for power system modeling and analysis,'' \emph{IEEE Trans. Power Syst.}, vol.~36, no.~2, pp.~1373--1384, Mar. 2021.
+\bibitem{lbnl2024pmulib} Lawrence Berkeley National Laboratory, ``Distribution PMU event library,'' 2024. [Online]. Available: \url{https://github.com/LBNL-ETA/pmu_event_library}
+\bibitem{qi2015placement}
+J.~Qi, K.~Sun, and W.~Kang, ``Optimal {PMU} placement for power system dynamic state estimation by using empirical observability {Gramian},'' \emph{IEEE Trans. Power Syst.}, vol.~30, no.~4, pp. 2041--2054, Jul. 2015.
+\bibitem{ljung1999sysid}
+L.~Ljung, \emph{System Identification: Theory for the User}, 2nd~ed.\hskip 1em plus 0.5em minus 0.4em\relax Upper Saddle River, NJ, USA: Prentice Hall, 1999.
+\end{thebibliography}
+
+\end{document}

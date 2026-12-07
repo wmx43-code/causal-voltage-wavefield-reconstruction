@@ -1,0 +1,39 @@
+{
+ "stage": "B",
+ "grid": "IBR30",
+ "arg": "0",
+ "n_train": 222,
+ "n_val": 58,
+ "train_from_T": 133,
+ "n_test": 18,
+ "n_cells": 71424,
+ "sse": {
+  "ridge_L1": 9.973904117363608,
+  "ridge_L3": 7.3126529993855485,
+  "gru": 9.691246414694913
+ },
+ "test_packets": [
+  "new0/p0108",
+  "new0/p0013",
+  "new0/p0275",
+  "new0/p0161",
+  "new0/p0218",
+  "new0/p0147",
+  "new0/p0288",
+  "new0/p0261",
+  "new1/p0132",
+  "new1/p0217",
+  "new1/p0117",
+  "new1/p0033",
+  "new2/p0094",
+  "new2/p0014",
+  "new2/p0198",
+  "new2/p0271",
+  "new2/p0120",
+  "new2/p0270"
+ ],
+ "elapsed_s": 774.3,
+ "ridge_L1_lambda": 10.0,
+ "ridge_L3_lambda": 10.0,
+ "gru_best_epoch": 1120
+}

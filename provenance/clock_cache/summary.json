@@ -1,0 +1,15 @@
+{
+  "digest_mismatch_rows": 0,
+  "statistics": {
+    "compute_ms": {
+      "median": 2.2911,
+      "max": 15.3193,
+      "late": 0
+    },
+    "end_ms": {
+      "median": 2.6386000000000003,
+      "max": 37.7888,
+      "late": 23
+    }
+  }
+}

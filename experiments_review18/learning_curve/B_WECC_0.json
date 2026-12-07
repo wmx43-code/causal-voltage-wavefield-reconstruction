@@ -1,0 +1,43 @@
+{
+ "stage": "B",
+ "grid": "WECC",
+ "arg": "0",
+ "n_train": 384,
+ "n_val": 97,
+ "train_from_T": 112,
+ "n_test": 22,
+ "n_cells": 543488,
+ "sse": {
+  "ridge_L1": 2.3082195159900682,
+  "ridge_L3": 2.3538071671256944,
+  "gru": 4.890199553613048
+ },
+ "test_packets": [
+  "new0/p0211",
+  "new0/p0210",
+  "new0/p0286",
+  "new0/p0306",
+  "new0/p0315",
+  "new0/p0229",
+  "new1/p0178",
+  "new1/p0218",
+  "new1/p0303",
+  "new1/p0003",
+  "new1/p0016",
+  "new1/p0314",
+  "new1/p0266",
+  "new1/p0059",
+  "new1/p0285",
+  "new1/p0083",
+  "new2/p0017",
+  "new2/p0313",
+  "new2/p0295",
+  "new2/p0260",
+  "new2/p0288",
+  "new2/p0067"
+ ],
+ "elapsed_s": 2750.5,
+ "ridge_L1_lambda": 100.0,
+ "ridge_L3_lambda": 100.0,
+ "gru_best_epoch": 1050
+}

@@ -1,0 +1,6 @@
+{
+  "driver": "466fd2ba7cfac70c3e1c90f6b64c8b42f039085055eae3004e1e650c9b83e309",
+  "optimization": "5daf01101c3f731230c1048cb26264d8d4d1f4e107a75350c3173b5bfb1d9ae5",
+  "publisher": "43e201d8a7eaa3e18933f0d8c5720a5d125079dc68f985c5d25d1e15c17a9e15",
+  "rule": "all 20480 frames, one run, same digests; report compute and tick deadlines"
+}
