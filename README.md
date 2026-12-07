@@ -11,6 +11,9 @@ This repository holds the original V8 receiver package (`engine/`,
 submitted version (`experiments_review18/`). All results are simulation-based.
 The documentation below is in Chinese.
 
+**License.** Code: MIT (`LICENSE`). Manuscript sources, documentation, and
+data/result files: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`).
+
 主输出是每个已到达时刻、每个母线的电压幅值变化（pu）。每次调用同时返回候选源、候选线路、条件区间、量测外层和冲突标记。当前窗口为 48 个故障前样本和 128 个逐帧样本，采样间隔为 20 ms。论文和结果按这个边界解释。
 
 ## 在独立目录运行
